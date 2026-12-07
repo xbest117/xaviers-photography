@@ -184,6 +184,24 @@ def count_text(g):
 
 # ---------- Page building ----------
 TEMPLATE = read("index.html")
+ANNOUNCE = re.compile(r'<a id="announce"[^>]*>.*?</a>', re.S)
+
+
+def route_href(h):
+    """'#/photos' -> '/photos/' (same as the site's pathFor)."""
+    h = str(h or "").strip()
+    if h.startswith("#/"):
+        r = h[2:].strip("/")
+        return f"/{r}/" if r else "/"
+    return h or "/photos/"
+
+
+def bake(h):
+    """Put the Sheet's announcement banner into the page itself, so nothing jumps when the site loads."""
+    text = S.get("announcement", "").strip()
+    tag = (f'<a id="announce" class="announce" href="{e(route_href(S.get("announcementlink")))}">{e(text)}</a>' if text
+           else '<a id="announce" class="announce" hidden></a>')
+    return ANNOUNCE.sub(lambda m: tag, h, count=1)
 SLOT = re.compile(r"<!--XP:STATIC-->.*?<!--/XP:STATIC-->", re.S)
 
 
@@ -205,7 +223,7 @@ def page(path, title, desc, image, body, jsonld=None, noindex=False):
         extra.append('<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace("</", "<\\/") + "</script>")
     h = h.replace('<meta name="theme-color"', "\n".join(extra) + '\n<meta name="theme-color"', 1)
     h = SLOT.sub(lambda m: f"<!--XP:STATIC-->{body}<!--/XP:STATIC-->", h, count=1)
-    return h
+    return bake(h)
 
 
 def thumbs(g, label, n=12):
@@ -298,12 +316,12 @@ written += write_if_changed("favorites/index.html", page("/favorites/", f"Favori
 # Home page: fill in its readable text (the latest galleries), without touching anything else
 home_body = (f'<div class="wrap"><div class="page-head"><div class="eyebrow">{e(LOCATION)}</div><h1 class="display">{e(SITE_NAME)}</h1>'
              f'<p>{e(S.get("tagline", ""))}</p></div></div>' + section("<h2>Latest galleries</h2>" + link_list(all_links[:12]) + '<p><a href="/photos/">See every gallery</a></p>'))
-written += write_if_changed("index.html", SLOT.sub(lambda m: f"<!--XP:STATIC-->{home_body}<!--/XP:STATIC-->", TEMPLATE, count=1))
+written += write_if_changed("index.html", bake(SLOT.sub(lambda m: f"<!--XP:STATIC-->{home_body}<!--/XP:STATIC-->", TEMPLATE, count=1)))
 
 # Not-found page: the full site, so brand-new galleries still open before their page is built
 nf = SLOT.sub("<!--XP:STATIC--><div class=\"spinner\"></div><!--/XP:STATIC-->", TEMPLATE, count=1)
 nf = nf.replace('<meta name="theme-color"', '<meta name="robots" content="noindex" data-keep="1">\n<meta name="theme-color"', 1)
-written += write_if_changed("404.html", nf)
+written += write_if_changed("404.html", bake(nf))
 
 # Remove pages for galleries that were deleted or renamed
 for top in ("photos", "albums"):
