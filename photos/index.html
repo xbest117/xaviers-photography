@@ -56,7 +56,8 @@
 <meta name="application-name" content="Xavier's Photography">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..85,700..900&family=Instrument+Sans:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..85,700..900&family=Instrument+Sans:wght@400;500;600&display=swap"></noscript>
 <style>
 :root{
   --bg:#0b0b0c; --bg2:#141416; --card:#1a1a1d; --line:#2a2a2e; --line2:#3a3a40;
@@ -128,8 +129,9 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .hero .bg{position:absolute;inset:0;z-index:-2}
 .hero .bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s ease}
 .hero .bg img.on{opacity:1;animation:slowzoom 9s ease-out both}
+.hero .bg img.prev{animation:slowzoom 9s ease-out both}   /* the outgoing photo keeps zooming while it fades, so it never snaps */
 @keyframes slowzoom{from{transform:scale(1.1)}to{transform:scale(1)}}
-@media (prefers-reduced-motion: reduce){.hero .bg img.on{animation:none}.hero .bg img{transition-duration:.6s}}
+@media (prefers-reduced-motion: reduce){.hero .bg img.on,.hero .bg img.prev{animation:none}.hero .bg img{transition-duration:.6s}}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:
   linear-gradient(90deg,rgba(11,11,12,.86) 0%,rgba(11,11,12,.72) 32%,rgba(11,11,12,.32) 62%,rgba(11,11,12,.12) 100%),
   linear-gradient(180deg,rgba(11,11,12,.35) 0%,rgba(11,11,12,0) 30%,rgba(11,11,12,.55) 75%,var(--bg) 100%)}
@@ -335,13 +337,13 @@ div.ph.empty,.noimg-box{display:grid;place-items:center;background:
 footer{border-top:1px solid var(--line);padding:64px 0 40px}
 .foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
 @media (max-width:800px){.foot{grid-template-columns:1fr}}
-.foot h5{margin:0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.foot .fh{margin:0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .foot a{display:block;text-decoration:none;color:var(--soft);margin-bottom:8px}
 .foot a:hover{color:var(--accent-text)}
 .foot-logo{width:150px;height:150px;border-radius:18px;background:#000;margin:0 0 16px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .foot .big{font-family:var(--display);font-stretch:75%;font-weight:850;font-size:44px;line-height:.95;text-transform:uppercase;margin:0 0 14px}
-.legal .ver{font-variant-numeric:tabular-nums;opacity:.8}
-.legal{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.legal .ver{font-variant-numeric:tabular-nums}
+.legal{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .notice{max-width:640px;margin:80px auto;padding:28px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card)}
 .notice h2{margin:0 0 10px}
 .fade{animation:fade .35s ease both}
@@ -360,7 +362,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
 </style>
 </head>
 <body>
-<a id="announce" class="announce" hidden></a>
+<a id="announce" class="announce" href="/photos/">🎉 Welcome to the new site! Install it as an app on your phone</a>
 <header class="top" id="top">
   <div class="wrap nav">
     <a class="brand" href="#/" id="brand"></a>
@@ -405,7 +407,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
 
 <div class="toast" id="msgToast" role="status" aria-live="polite" style="padding:12px 20px"><span></span></div>
 <div class="toast" id="updToast" role="status"><span>A new version of the site is ready.</span><button class="btn primary" id="updBtn">Update</button></div>
-<div class="sheet" id="iosSheet"><div class="panel"><img src="icons/apple-touch-icon.png" alt="">
+<div class="sheet" id="iosSheet"><div class="panel"><img src="icons/apple-touch-icon.png" alt="" loading="lazy" width="56" height="56">
   <h3>Add to your Home Screen</h3>
   <ol><li>Tap the <b>Share</b> button (the square with an arrow) in Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The app icon appears with your other apps.</li></ol>
   <button class="btn primary" id="iosClose" style="width:100%;justify-content:center">Got it</button></div></div>
@@ -419,7 +421,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
 (function(){
 "use strict";
 /* Site version: bumped with every design/code update. See the changelog in README.md. */
-const SITE_VERSION = "2.0";   /* keep in step with VERSION in sw.js */
+const SITE_VERSION = "2.1";   /* keep in step with VERSION in sw.js */
 const CFG = window.SITE_CONFIG || {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -662,7 +664,7 @@ function shell(){
   document.title = name;
   initAnalytics(); updateFavNav();
   if (S.accentcolor && CSS.supports("color", S.accentcolor)){ const r = document.documentElement.style; r.setProperty("--accent", S.accentcolor); r.setProperty("--accent-text", `color-mix(in srgb, ${S.accentcolor} 70%, white)`); }
-  $("#brand").innerHTML = `<img src="${esc(S.logo ? img(S.logo, 200) : "icons/logo.png")}" alt="${esc(name)} logo"><span class="name">${esc(name)}</span>`;
+  $("#brand").innerHTML = `<img src="${esc(S.logo ? img(S.logo, 100) : "icons/logo-48.webp")}"${S.logo ? "" : ' srcset="icons/logo-48.webp 1x, icons/logo-96.webp 2x"'} alt="${esc(name)} logo" width="46" height="46"><span class="name">${esc(name)}</span>`;
   const a = $("#announce");
   if (S.announcement){ a.hidden = false; a.textContent = S.announcement; a.href = S.announcementlink || "#/photos"; } else a.hidden = true;
   const soc = [];
@@ -674,9 +676,9 @@ function shell(){
   setTimeout(updateInstallUI);
   $("#footer").innerHTML = `<div class="wrap">
     <div class="foot">
-      <div><img class="foot-logo" src="${esc(S.logo ? img(S.logo, 400) : "icons/logo.png")}" alt="${esc(name)} logo"><p class="muted" style="margin:0;max-width:40ch">${esc(S.tagline || "")}</p></div>
-      <div><h5>Explore</h5><a href="#/photos">Latest photos</a><a href="#/albums">Albums</a><a href="#/schedule">Where I'll be</a><a href="#/about">About</a><a href="#" data-install hidden>Install the app</a></div>
-      <div><h5>Say hi</h5>
+      <div><img class="foot-logo" src="${esc(S.logo ? img(S.logo, 300) : "icons/logo-150.webp")}"${S.logo ? "" : ' srcset="icons/logo-150.webp 1x, icons/logo-300.webp 2x"'} alt="${esc(name)} logo" width="150" height="150" loading="lazy"><p class="muted" style="margin:0;max-width:40ch">${esc(S.tagline || "")}</p></div>
+      <div><h2 class="fh">Explore</h2><a href="#/photos">Latest photos</a><a href="#/albums">Albums</a><a href="#/schedule">Where I'll be</a><a href="#/about">About</a><a href="#" data-install hidden>Install the app</a></div>
+      <div><h2 class="fh">Say hi</h2>
         ${contactLink("", "Contact me")}
         ${S.facebook ? `<a href="${esc(S.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}
         ${S.instagram ? `<a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}
@@ -783,7 +785,7 @@ function scheduleBlock(target, compact){
 /* ---------- Home-page slideshow behind the headline ---------- */
 /* Sources, in order:
    1) the Hero Photo links in Settings (one per line), if you've set any;
-   2) with an API key: 3 photos from each Featured gallery (start, middle, end), taking turns between events;
+   2) with an API key: 5 photos from each Featured gallery (spread from start to end), taking turns between events;
    3) otherwise the cover photos of your Featured / newest posts. */
 let heroTimer = null;
 const heroW = () => Math.min(2400, Math.max(1000, Math.ceil(innerWidth * (devicePixelRatio || 1) / 200) * 200));   // right-size for the screen
@@ -792,24 +794,25 @@ function heroSlides(top){
   if (fromSheet.length) return fromSheet.slice(0, 8).map(src => ({ src }));
   return top.map(p => ({ src: postCover(p, heroW()), cap: p.title, href: `#/photos/${p.slug}` })).filter(x => x.src).slice(0, 6);
 }
+const HERO_PER = 5;   // photos from each Featured gallery
 async function heroPicks(posts){
   posts = posts.filter(p => p.folders[0]).slice(0, 6);
   if (!posts.length) return [];
   const key = posts.map(p => p.folders.join("+")).join(",");
-  try { const c = JSON.parse(localStorage.getItem("xp-hero-v1") || "null"); if (c && c.key === key && Date.now() - c.t < 864e5) return c.slides; } catch(e){}
+  try { const c = JSON.parse(localStorage.getItem("xp-hero-v2") || "null"); if (c && c.key === key && Date.now() - c.t < 864e5) return c.slides; } catch(e){}
   const lists = await Promise.all(posts.map(async p => {
     try {
       const parts = await Promise.all(p.folders.map(driveList));
       const pics = parts.flatMap(x => x.images).filter(f => !isVid(f));
       const wide = pics.filter(f => { const m = f.imageMediaMetadata || {}, t = (m.rotation || 0) % 2 === 1, w = t ? m.height : m.width, h = t ? m.width : m.height; return !w || !h || w >= h * 1.2; });
-      const pool = wide.length >= 3 ? wide : pics;
-      const picks = [0.15, 0.5, 0.85].map(r => pool[Math.min(pool.length - 1, Math.floor(pool.length * r))]).filter(Boolean);
+      const pool = wide.length >= HERO_PER ? wide : pics;
+      const picks = [0.08, 0.3, 0.5, 0.7, 0.92].slice(0, HERO_PER).map(r => pool[Math.min(pool.length - 1, Math.floor(pool.length * r))]).filter(Boolean);
       return [...new Map(picks.map(f => [f.id, f])).values()].map(f => ({ id: f.id, cap: p.title, href: `#/photos/${p.slug}` }));
     } catch(e){ return null; }
   }));
   if (lists.some(l => l === null)) return lists.flatMap(l => l || []);   // a lookup failed: use what we have, don't remember it
-  const out = []; for (let r = 0; r < 3; r++) lists.forEach(l => { if (l[r]) out.push(l[r]); });
-  try { localStorage.setItem("xp-hero-v1", JSON.stringify({ key, t: Date.now(), slides: out })); } catch(e){}
+  const out = []; for (let r = 0; r < HERO_PER; r++) lists.forEach(l => { if (l[r]) out.push(l[r]); });
+  try { localStorage.setItem("xp-hero-v2", JSON.stringify({ key, t: Date.now(), slides: out })); } catch(e){}
   return out;
 }
 function heroCaption(){
@@ -844,7 +847,10 @@ function startHero(top){
     const i = imgs.findIndex(x => x.classList.contains("on"));
     const next = imgs[(i + 1) % imgs.length];
     if (!next.complete) { next.loading = "eager"; return; }   // wait until the next photo has loaded
-    imgs.forEach(x => x.classList.remove("on")); void next.offsetWidth; next.classList.add("on"); heroCaption();
+    const cur = imgs[i];
+    imgs.forEach(x => { if (x !== cur) x.classList.remove("on", "prev"); });
+    if (cur){ cur.classList.add("prev"); cur.classList.remove("on"); setTimeout(() => cur.classList.remove("prev"), 2200); }   // stop its zoom only once it's fully faded out
+    void next.offsetWidth; next.classList.add("on"); heroCaption();
   }, 6500);
 }
 
@@ -1170,6 +1176,17 @@ window.fixShape = el => {
   if (el.naturalWidth && el.naturalHeight){ const t = el.closest(".tile"); if (t) t.style.setProperty("--r", (el.naturalWidth / el.naturalHeight).toFixed(4)); }
   el.classList.add("ld");
 };
+/* Ask Google for photos sized to how big they'll actually show on this screen. */
+function thumbW(r){
+  const rowH = innerWidth <= 600 ? 105 : innerWidth <= 900 ? 170 : 230;
+  return Math.min(1200, Math.max(200, Math.ceil(r * rowH * 1.35 * (devicePixelRatio || 1) / 100) * 100));
+}
+const viewW = () => Math.min(2400, Math.max(1200, Math.ceil(Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) / 200) * 200));
+function ratioOf(f){
+  if (isVid(f)){ const v = f.videoMediaMetadata || {}; return v.width && v.height ? v.width / v.height : 16 / 9; }
+  const m = f.imageMediaMetadata || {}, t = (m.rotation || 0) % 2 === 1, w = t ? m.height : m.width, h = t ? m.width : m.height;
+  return w && h ? w / h : 1.5;
+}
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
 function tileHTML(f, i, label, total){
   const alt = label ? `${label}: ${isVid(f) ? "video" : "photo"} ${total ? `${i + 1} of ${total}` : ""}`.trim() : f.name;
@@ -1177,11 +1194,11 @@ function tileHTML(f, i, label, total){
   const heart = `<button class="fav${on ? " on" : ""}" data-fav="${i}" data-id="${f.id}" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Add to"} favorites">${HEART}</button>`;
   if (isVid(f)){
     const v = f.videoMediaMetadata || {}, vr = v.width && v.height ? `${v.width}/${v.height}` : "16/9";
-    return `<div class="tile" style="--r:${shapeOf(vr)}"><button class="open vid" data-i="${i}" aria-label="Play video: ${esc(alt)}"><img loading="lazy" src="${fileImg(f.id, 800)}" alt="" onload="fixShape(this)" onerror="this.removeAttribute('src');this.classList.add('ld','novid')"><span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>${fmtDur(v.durationMillis)}</span></button>${heart}</div>`;
+    return `<div class="tile" style="--r:${shapeOf(vr)}"><button class="open vid" data-i="${i}" aria-label="Play video: ${esc(alt)}"><img loading="lazy" src="${fileImg(f.id, thumbW(ratioOf(f)))}" alt="" onload="fixShape(this)" onerror="this.removeAttribute('src');this.classList.add('ld','novid')"><span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>${fmtDur(v.durationMillis)}</span></button>${heart}</div>`;
   }
   const m = f.imageMediaMetadata || {}, turned = (m.rotation || 0) % 2 === 1;
   const w = turned ? m.height : m.width, h = turned ? m.width : m.height;
-  return `<div class="tile" style="--r:${w && h ? (w / h).toFixed(4) : 1.5}"><button class="open" data-i="${i}" aria-label="Open photo"><img loading="lazy" src="${fileImg(f.id, 800)}" alt="${esc(alt)}" onload="fixShape(this)"></button>${heart}</div>`;
+  return `<div class="tile" style="--r:${w && h ? (w / h).toFixed(4) : 1.5}"><button class="open" data-i="${i}" aria-label="Open photo"><img loading="lazy" src="${fileImg(f.id, thumbW(ratioOf(f)))}" alt="${esc(alt)}" onload="fixShape(this)"></button>${heart}</div>`;
 }
 /* ---------- Favorites (saved on the visitor's device) ---------- */
 const FAV_KEY = "xp-favs-v1";
@@ -1253,7 +1270,7 @@ function nextSlide(){
   const go = () => { if (SHOW.on){ LB.i++; showLB(); } };
   if (g && !isVid(g)){   // wait (briefly) for the next photo so it doesn't appear blurry
     const pre = new Image(); let done = false; const fin = () => { if (!done){ done = true; go(); } };
-    pre.onload = pre.onerror = fin; setTimeout(fin, 6000); pre.src = fileImg(g.id, 2400);
+    pre.onload = pre.onerror = fin; setTimeout(fin, 6000); pre.src = fileImg(g.id, viewW());
   } else go();
 }
 function wakeShow(){
@@ -1266,7 +1283,7 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 function showLB(){
   const n = LB.list.length; if (!n) return;
   LB.i = (LB.i + n) % n; const f = LB.list[LB.i];
-  const im = $("#lbImg"), hi = fileImg(f.id, 2400), tok = LB.tok = (LB.tok || 0) + 1;
+  const im = $("#lbImg"), hi = fileImg(f.id, viewW()), tok = LB.tok = (LB.tok || 0) + 1;
   stopVideo();
   if (isVid(f)){
     im.hidden = true;
@@ -1276,7 +1293,7 @@ function showLB(){
       v.hidden = true; const fr = $("#lbFrame"); fr.hidden = false; fr.src = `https://drive.google.com/file/d/${f.id}/preview`;
     };
   } else {
-    im.hidden = false; im.alt = LB.ctx && LB.ctx.title ? `${LB.ctx.title}: photo ${LB.i + 1} of ${n}` : (f.from ? `${f.from} photo` : f.name); im.src = fileImg(f.id, 800); im.classList.add("loading");
+    im.hidden = false; im.alt = LB.ctx && LB.ctx.title ? `${LB.ctx.title}: photo ${LB.i + 1} of ${n}` : (f.from ? `${f.from} photo` : f.name); im.src = fileImg(f.id, thumbW(ratioOf(f))); im.classList.add("loading");
     const big = new Image(); big.onload = () => { if (LB.tok === tok){ im.src = hi; im.classList.remove("loading"); } }; big.src = hi;
   }
   $("#lbCount").textContent = `${LB.i + 1} / ${n}`;
@@ -1285,7 +1302,7 @@ function showLB(){
   if (SHOW.on) scheduleSlide();
   const sb = $("#lbOpen"); sb.href = `https://drive.google.com/uc?export=download&id=${f.id}`;
   if (!sb.dataset.busy) sb.textContent = SAVE.id === f.id && SAVE.pending ? "Tap to save" : saveLabel(f);
-  [LB.i + 1, LB.i - 1].forEach(j => { const g = LB.list[(j + n) % n]; if (g && !isVid(g)) new Image().src = fileImg(g.id, 2400); });
+  [LB.i + 1, LB.i - 1].forEach(j => { const g = LB.list[(j + n) % n]; if (g && !isVid(g)) new Image().src = fileImg(g.id, viewW()); });
 }
 /* ---------- Save / download the full-resolution photo ----------
    iPhone: opens the share sheet, where "Save Image" puts it in Photos.
@@ -1403,16 +1420,18 @@ document.addEventListener("click", async e => {
 });
 $("#iosClose").onclick = () => $("#iosSheet").classList.remove("open");
 $("#iosSheet").onclick = e => { if (e.target.id === "iosSheet") e.currentTarget.classList.remove("open"); };
+let updating = false;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then(reg => {
-      const offer = w => { $("#updToast").classList.add("show"); $("#updBtn").onclick = () => w.postMessage("skipWaiting"); };
+      const offer = w => { $("#updToast").classList.add("show"); $("#updBtn").onclick = () => { updating = true; w.postMessage("skipWaiting"); }; };
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) offer(w); }); });
       setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
     }).catch(() => {});
     let reloading = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading){ reloading = true; location.reload(); } });
+    // Reload only after the visitor taps "Update" (not when the offline helper first installs).
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (updating && !reloading){ reloading = true; location.reload(); } });
   });
 }
 
