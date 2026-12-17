@@ -138,7 +138,7 @@ def taken_at(f):
 def drive_list(folder):
     if folder in _drive:
         return _drive[folder]
-    files = []
+    files, subs = [], []
     if fx is not None:
         files = list(fx.get("drive", {}).get(folder, []))
     elif API_KEY:
@@ -158,12 +158,21 @@ def drive_list(folder):
         except Exception as e:
             print(f"  (couldn't list Drive folder {folder[:8]}…: {e})")
     media = sorted([f for f in files if re.match(r"^(image|video)/", f.get("mimeType", ""))], key=taken_at)
-    _drive[folder] = media
-    return media
+    subs = [f["id"] for f in files if f.get("mimeType") == "application/vnd.google-apps.folder"]
+    _drive[folder] = (media, subs)
+    return _drive[folder]
+
+
+def all_media(folder, depth=0):
+    """Every photo/video in a folder, including inside its sub-folders (up to 3 levels), oldest to newest."""
+    media, subs = drive_list(folder)
+    if depth >= 3 or not subs:
+        return media
+    return sorted(media + [f for s in subs for f in all_media(s, depth + 1)], key=taken_at)
 
 
 def gallery(folders, cover_link):
-    media = [f for fo in folders for f in drive_list(fo)]
+    media = [f for fo in folders for f in all_media(fo)]
     photos = [f for f in media if f["mimeType"].startswith("image/")]
     cover = drive_ids(cover_link)[0] if drive_ids(cover_link) else None
     if not cover and photos:
