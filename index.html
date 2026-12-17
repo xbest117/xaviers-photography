@@ -360,7 +360,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
 </style>
 </head>
 <body>
-<a id="announce" class="announce" href="/photos/">🎉 Welcome to the new site! Install it as an app on your phone</a>
+<a id="announce" class="announce" hidden></a>
 <header class="top" id="top">
   <div class="wrap nav">
     <a class="brand" href="#/" id="brand"></a>
@@ -377,7 +377,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
     <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
-<main id="app"><!--XP:STATIC--><div class="wrap"><div class="page-head"><div class="eyebrow">Tuscarawas County, Ohio</div><h1 class="display">Xavier&#x27;s Photography</h1><p>Capturing the music, memories, traditions &amp; community of Tuscarawas County, Ohio.</p></div></div><section class="light block-sm"><div class="wrap"><h2>Latest galleries</h2><ul style="columns:2 260px;padding-left:18px;line-height:1.9"><li><a href="/photos/dec-16-2026-2026-dover-band-holiday-concert/">2026 Dover Band Holiday Concert (Dec 16, 2026)</a></li><li><a href="/photos/dec-12-2026-2026-tuscarawas-philharmonic-yuletide-celebration/">2026 Tuscarawas Philharmonic - Yuletide Celebration (Dec 12, 2026)</a></li><li><a href="/photos/dec-5-2026-2026-city-of-dover-christmas-parade/">2026 City of Dover - Christmas Parade (Dec 5, 2026)</a></li><li><a href="/photos/oct-30-2026-dover-vs-columbus-south/">Dover vs. Columbus South (Oct 30, 2026)</a></li><li><a href="/photos/2026-marching-tornadoes-encore-concert/">2026 Marching Tornadoes Encore Concert (Fall 2026)</a></li><li><a href="/photos/51st-annual-new-philadelphia-field-competition/">51st Annual New Philadelphia Field Competition (Fall 2026)</a></li><li><a href="/photos/oct-23-2026-dover-vs-new-philadelphia/">Dover vs. New Philadelphia (Oct 23, 2026)</a></li><li><a href="/photos/oct-2026-2026-dover-phila-community-pep-rally-and-bonfire/">2026 Dover-Phila Community Pep Rally and Bonfire (Oct 2026)</a></li><li><a href="/photos/oct-9-2026-dover-vs-madison/">Dover vs. Madison (Oct 9, 2026)</a></li><li><a href="/photos/oct-2-2026-dover-vs-wooster/">Dover vs. Wooster (Oct 2, 2026)</a></li><li><a href="/photos/2026-dover-band-preview/">2026 Dover Band Preview (Fall 2026)</a></li><li><a href="/photos/2026-tiger-band-review/">2026 Tiger Band Review (Fall 2026)</a></li></ul><p><a href="/photos/">See every gallery</a></p></div></section><!--/XP:STATIC-->
+<main id="app"><!--XP:STATIC--><div class="spinner"></div><!--/XP:STATIC-->
 <noscript><div class="wrap" style="padding:60px 24px">
   <h1>Xavier's Photography</h1>
   <p>Free photos of Dover and New Philadelphia high school marching bands, football games, parades, graduations, concerts and community events across Tuscarawas County, Ohio, since 2022.</p>
@@ -419,7 +419,7 @@ footer{border-top:1px solid var(--line);padding:64px 0 40px}
 (function(){
 "use strict";
 /* Site version: bumped with every design/code update. See the changelog in README.md. */
-const SITE_VERSION = "2.1.2";   /* keep in step with VERSION in sw.js */
+const SITE_VERSION = "2.1.3";   /* keep in step with VERSION in sw.js */
 const CFG = window.SITE_CONFIG || {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -784,7 +784,7 @@ function scheduleBlock(target, compact){
 /* ---------- Home-page slideshow behind the headline ---------- */
 /* Sources, in order:
    1) the Hero Photo links in Settings (one per line), if you've set any;
-   2) with an API key: 5 photos from each Featured gallery (spread from start to end), taking turns between events;
+   2) with an API key: 5 photos from each Featured gallery (one from each fifth of the event, a fresh pick every day), taking turns between events;
    3) otherwise the cover photos of your Featured / newest posts. */
 let heroTimer = null;
 const heroW = () => Math.min(2400, Math.max(1000, Math.ceil(innerWidth * (devicePixelRatio || 1) / 200) * 200));   // right-size for the screen
@@ -801,24 +801,35 @@ async function allMedia(folder, depth = 0){
   const nested = await Promise.all(folders.map(sub => allMedia(sub.id, depth + 1).catch(() => [])));
   return [...images, ...nested.flat()].sort((a, b) => a._t < b._t ? -1 : a._t > b._t ? 1 : 0);
 }
+/* A repeatable "random" number generator: the same seed gives the same picks, so everyone sees
+   the same slideshow on a given day, and a fresh set the next day. */
+function seededRandom(seed){
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++){ h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16;
+    let t = (h += 0x6D2B79F5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 async function heroPicks(posts){
   posts = posts.filter(p => p.folders[0]).slice(0, 6);
   if (!posts.length) return [];
-  const key = posts.map(p => p.folders.join("+")).join(",");
-  try { const c = JSON.parse(localStorage.getItem("xp-hero-v3") || "null"); if (c && c.key === key && Date.now() - c.t < 864e5) return c.slides; } catch(e){}
+  const day = new Date().toLocaleDateString("en-CA");   // e.g. 2026-12-16: new picks every day
+  const key = day + "|" + posts.map(p => p.folders.join("+")).join(",");
+  try { const c = JSON.parse(localStorage.getItem("xp-hero-v4") || "null"); if (c && c.key === key && Date.now() - c.t < 864e5) return c.slides; } catch(e){}
   const lists = await Promise.all(posts.map(async p => {
     try {
       const parts = await Promise.all(p.folders.map(fo => allMedia(fo)));   // includes photos inside sub-folders
       const pics = parts.flat().filter(f => !isVid(f));
       const wide = pics.filter(f => { const m = f.imageMediaMetadata || {}, t = (m.rotation || 0) % 2 === 1, w = t ? m.height : m.width, h = t ? m.width : m.height; return !w || !h || w >= h * 1.2; });
       const pool = wide.length >= HERO_PER ? wide : pics;
-      const picks = [0.08, 0.3, 0.5, 0.7, 0.92].slice(0, HERO_PER).map(r => pool[Math.min(pool.length - 1, Math.floor(pool.length * r))]).filter(Boolean);
+      // Split the event into equal sections (pre-game ... end) and pick one photo from each, different each day.
+      const rnd = seededRandom(day + "|" + p.folders.join("+")), n = Math.min(HERO_PER, pool.length);
+      const picks = [...Array(n)].map((_, k) => { const a = Math.floor(pool.length * k / n), b = Math.max(a + 1, Math.floor(pool.length * (k + 1) / n)); return pool[a + Math.floor(rnd() * (b - a))]; });
       return [...new Map(picks.map(f => [f.id, f])).values()].map(f => ({ id: f.id, cap: p.title, href: `#/photos/${p.slug}` }));
     } catch(e){ return null; }
   }));
   if (lists.some(l => l === null)) return lists.flatMap(l => l || []);   // a lookup failed: use what we have, don't remember it
   const out = []; for (let r = 0; r < HERO_PER; r++) lists.forEach(l => { if (l[r]) out.push(l[r]); });
-  try { localStorage.setItem("xp-hero-v3", JSON.stringify({ key, t: Date.now(), slides: out })); } catch(e){}
+  try { localStorage.setItem("xp-hero-v4", JSON.stringify({ key, t: Date.now(), slides: out })); } catch(e){}
   return out;
 }
 function heroCaption(){
